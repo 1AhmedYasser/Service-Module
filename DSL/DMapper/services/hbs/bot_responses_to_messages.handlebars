@@ -3,7 +3,7 @@
   {
    "chatId": "{{../data.chatId}}",
    "content": "{{#if (isType 'string' result)}}{{{filterControlCharacters (escapeQuotes result)}}}{{else}}{{result}}{{/if}}",
-   "buttons": "[{{#each ../data.buttons}}{\"title\": \"{{#if (eq title true)}}Yes{{else if (eq title false)}}No{{else}}{{{title}}}{{/if}}\",\"payload\": \"{{{payload}}}\"}{{#unless @last}},{{/unless}}{{/each}}]",
+   "buttons": "[{{#each ../data.buttons}}{\"title\": \"{{#if (isType 'boolean' title)}}{{#if title}}Yes{{else}}No{{/if}}{{else}}{{{title}}}{{/if}}\",\"payload\": \"{{{payload}}}\"}{{#unless @last}},{{/unless}}{{/each}}]",
    "authorTimestamp": "{{../data.authorTimestamp}}",
    "authorId": "{{../data.authorId}}",
    "authorFirstName": "{{../data.authorFirstName}}",
