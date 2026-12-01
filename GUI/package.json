@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "dependencies": {
-    "@buerokratt-ria/header": "^0.1.57",
+    "@buerokratt-ria/header": "^0.1.58",
     "@buerokratt-ria/menu": "^0.2.15",
     "@buerokratt-ria/styles": "^0.0.1",
     "@dnd-kit/core": "^6.3.1",
