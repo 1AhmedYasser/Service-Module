@@ -1,0 +1,36 @@
+@import 'src/styles/settings/variables/_colors';
+@import 'src/styles/tools/color';
+
+.import-security-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+
+  p {
+    margin: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: get-color(orange-12);
+    font-size: 24px;
+  }
+
+  &__files {
+    color: get-color(black-coral-10);
+    font-size: 14px;
+    word-break: break-word;
+  }
+}
+
+[dark-theme='dark'] .import-security-warning__files {
+  color: var(--dark-text-label);
+}

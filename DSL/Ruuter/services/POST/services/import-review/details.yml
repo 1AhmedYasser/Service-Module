@@ -1,0 +1,72 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Returns one import review with its findings, decision and the original JSON for the read-only preview. Service designers can only open their own submissions."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: review_id
+        type: string
+        description: "Import review id"
+
+extract_request_data:
+  assign:
+    review_id: ${incoming.body.review_id}
+
+check_for_required_parameters:
+  switch:
+    - condition: ${review_id == null}
+      next: return_incorrect_request
+  next: get_user_info
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#SERVICE_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_res
+
+assign_user:
+  assign:
+    user: ${user_res.response.body}
+
+get_import_review:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/get_import_review"
+    body:
+      review_id: ${review_id}
+      is_admin: ${user.authorities.includes("ROLE_ADMINISTRATOR")}
+      user_id_code: ${user.idCode}
+  result: review_res
+
+check_review_found:
+  switch:
+    - condition: ${review_res.response.body.length === 0}
+      next: return_not_found
+  next: return_result
+
+return_result:
+  status: 200
+  return: ${review_res.response.body[0]}
+  next: end
+
+return_incorrect_request:
+  status: 400
+  return: "Required parameter(s) missing"
+  next: end
+
+return_not_found:
+  status: 404
+  return: "Import review not found"
+  next: end

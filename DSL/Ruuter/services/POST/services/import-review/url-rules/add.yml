@@ -1,0 +1,92 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Adds an exact URL rule. A rule applies only to the exact URL; other URLs on the same domain need their own rule. Administrators only."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: url
+        type: string
+        description: "Exact URL"
+      - field: rule_type
+        type: string
+        description: "ALLOWED or BLOCKED"
+      - field: reason
+        type: string
+        description: "Reason for the rule"
+
+extract_request_data:
+  assign:
+    url: ${incoming.body.url}
+    rule_type: ${incoming.body.rule_type}
+    reason: ${incoming.body.reason}
+
+check_for_required_parameters:
+  switch:
+    - condition: ${url == null || reason == null || !["ALLOWED", "BLOCKED"].includes(rule_type)}
+      next: return_incorrect_request
+  next: get_user_info
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#SERVICE_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_res
+
+assign_user:
+  assign:
+    user: ${user_res.response.body}
+
+check_is_admin:
+  switch:
+    - condition: ${!user.authorities.includes("ROLE_ADMINISTRATOR")}
+      next: return_forbidden
+  next: add_rule
+
+add_rule:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/add_import_url_rule"
+    body:
+      url: ${url}
+      rule_type: ${rule_type}
+      reason: ${reason}
+      created_by: ${user.idCode}
+  result: add_res
+
+check_rule_added:
+  switch:
+    - condition: ${add_res.response.body.length === 0}
+      next: return_duplicate
+  next: return_result
+
+return_result:
+  status: 200
+  return: ${add_res.response.body[0]}
+  next: end
+
+return_incorrect_request:
+  status: 400
+  return: "Required parameter(s) missing"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Only administrators can manage URL rules"
+  next: end
+
+return_duplicate:
+  status: 409
+  return: "A rule for this URL already exists"
+  next: end

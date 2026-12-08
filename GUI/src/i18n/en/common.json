@@ -81,7 +81,9 @@
     "auto-services": "Automatic Services",
     "faultyServices": "Faulty Services",
     "entities": "Entities",
-    "settings": "Settings"
+    "settings": "Settings",
+    "importReview": "Import review",
+    "urlRules": "URL rules"
   },
   "mainMenu": {
     "menuLabel": "Main navigation",
@@ -152,11 +154,6 @@
     "delete": "Delete",
     "cancel": "Cancel",
     "importMany": "Import",
-    "import": {
-      "importSuccess": "{{count}} service{{lengthCheck}} imported successfully",
-      "importFailure": "Could not import the following files (Wrong format or corrupted): {{files}}",
-      "failedToImport": "Failed to import services"
-    },
     "exportMany": "Export",
     "exportAll": "Export All",
     "export": "Export",
@@ -905,6 +902,191 @@
       "VALIDATION_DESCRIPTION_MISSING": "Indexing needs an API description.",
       "VALIDATION_URL_MISSING": "Indexing needs a selected endpoint URL.",
       "VALIDATION_METHOD_MISSING": "Indexing needs a selected HTTP method."
+    }
+  },
+  "importReview": {
+    "title": "Import review",
+    "designerSubtitle": "Your submitted services",
+    "searchPlaceholder": "Search imported services by name",
+    "searchLabel": "Search imported services",
+    "dateTime": "{{date}} {{time}}",
+    "columns": {
+      "serviceName": "Service name",
+      "importTime": "Import time",
+      "status": "Status",
+      "findings": "Findings"
+    },
+    "filters": {
+      "statusLabel": "Status",
+      "findingLabel": "Findings",
+      "allStatuses": "All statuses",
+      "allFindings": "All findings",
+      "clear": "Clear filters"
+    },
+    "status": {
+      "PENDING": "Awaiting review",
+      "APPROVED": "Confirmed",
+      "BLOCKED": "Blocked"
+    },
+    "finding": {
+      "URL": "URL detected",
+      "SCRIPT": "Script detected",
+      "STRUCTURE": "Structure error"
+    },
+    "sort": "Sort",
+    "expand": "Show import review details",
+    "collapse": "Hide import review details",
+    "empty": "No services have been submitted for import review yet.",
+    "noMatch": "No imported services match the search and filters.",
+    "loadError": "Import reviews could not be loaded.",
+    "retry": "Try again",
+    "details": {
+      "title": "Import review details",
+      "serviceName": "Service name",
+      "loading": "Loading import review details…",
+      "loadError": "The import review details could not be loaded."
+    },
+    "structure": {
+      "title": "Automatic structure check",
+      "valid": "Valid",
+      "invalid": "Invalid",
+      "issue": "Issue: {{issue}}",
+      "errors": {
+        "INVALID_JSON": "the file is not valid JSON",
+        "MISSING_NODES_OR_EDGES": "the service flow nodes or edges are missing",
+        "UNKNOWN_NODE_TYPE": "unknown node type",
+        "BUILD_FAILED": "the service flow could not be built"
+      }
+    },
+    "urls": {
+      "title": "Detected URLs",
+      "tooltip": "Review the API request method, destination URL, parameters and their values, request headers, and other metadata.",
+      "tooltipRequired": "The URL review checkbox is required. Select it before confirming or blocking the import.",
+      "none": "No URLs detected.",
+      "httpMethod": "HTTP method",
+      "url": "URL",
+      "reviewed": "I have reviewed the URL",
+      "reviewedDone": "URL reviewed",
+      "addRule": "Add URL rule"
+    },
+    "scripts": {
+      "title": "Detected scripts",
+      "tooltip": "Review the detected scripts. To view the full script, select “Show in preview”.",
+      "tooltipRequired": "The script review checkbox is required. Select it before confirming or blocking the import.",
+      "none": "No scripts detected.",
+      "reviewed": "I have reviewed the script",
+      "reviewedDone": "Script reviewed"
+    },
+    "showInPreview": "Show in preview",
+    "sectionToggle": "Show or hide {{section}}",
+    "decision": {
+      "title": "Decision",
+      "reasonLabel": "Decision reason",
+      "reasonPlaceholder": "Enter the decision reason",
+      "reasonTooltip": "Required to confirm or block the import.",
+      "requirementsHint": "Review every finding and enter a decision reason to confirm or block the import.",
+      "approve": "Confirm",
+      "block": "Block",
+      "automatic": "Automatic decision",
+      "decidedBy": "{{name}}, {{dateTime}}",
+      "openDraft": "Open draft"
+    },
+    "confirmDialog": {
+      "approveTitle": "Confirm import",
+      "blockTitle": "Block import",
+      "body": "Are you sure? This decision is final and cannot be undone.",
+      "cancel": "Cancel",
+      "approve": "Confirm",
+      "block": "Block"
+    },
+    "toast": {
+      "approved": "Import confirmed. The service was created as a draft.",
+      "blocked": "Import blocked.",
+      "decisionFailed": "The decision could not be saved.",
+      "alreadyDecided": "This import already has a final decision."
+    },
+    "preview": {
+      "title": "Service JSON preview",
+      "copy": "Copy",
+      "copied": "Service JSON copied",
+      "copyFailed": "The service JSON could not be copied",
+      "hide": "Hide service JSON preview",
+      "show": "Show service JSON preview",
+      "lineNumbers": "Line numbers"
+    },
+    "automaticReason": {
+      "AUTO_APPROVED_ALL_ALLOWED": "Automatically approved. The JSON structure is valid, every detected API URL matches an allow rule, and no scripts were detected.",
+      "AUTO_APPROVED_NO_URLS": "Automatically approved. The JSON structure is valid. No API URLs or scripts were detected.",
+      "AUTO_BLOCKED": "Automatically blocked. The following API URLs match a block rule: {{urls}}."
+    },
+    "submit": {
+      "warningTitle": "Import security warning",
+      "warningRisk": "Imported services may contain unsafe API calls or other harmful configurations. Import only files from trusted sources and review them before activation. Security checks cannot detect every risk.",
+      "warningReview": "When you confirm, the services are sent to an administrator for review. They are imported only after the administrator approves them.",
+      "selectedFiles": "Selected files: {{files}}",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "result": {
+        "approved_one": "Service imported as a Draft.",
+        "approved_other": "{{count}} services imported as Drafts.",
+        "pending_one": "Service submitted for review.",
+        "pending_other": "{{count}} services submitted for review.",
+        "blocked_one": "Service blocked by a URL rule.",
+        "blocked_other": "{{count}} services blocked by URL rules.",
+        "mixed": "Import submitted."
+      },
+      "summary": {
+        "approved": "imported as Drafts: {{count}}",
+        "pending": "awaiting review: {{count}}",
+        "blocked": "blocked: {{count}}"
+      },
+      "viewImportReview": "View import review",
+      "failed": "Import failed, try again",
+      "tooLarge": "The selected files exceed the {{size}} MB import limit."
+    }
+  },
+  "urlRules": {
+    "title": "URL rules",
+    "add": "Add URL rule",
+    "searchPlaceholder": "Search by URL or reason",
+    "searchLabel": "Search URL rules",
+    "ruleFilterLabel": "Rule",
+    "allRules": "All rules",
+    "columns": {
+      "url": "URL",
+      "rule": "Rule",
+      "reason": "Reason",
+      "actions": "Actions"
+    },
+    "types": {
+      "ALLOWED": "Allowed",
+      "BLOCKED": "Blocked"
+    },
+    "delete": "Delete",
+    "empty": "No URL rules have been added yet.",
+    "noMatch": "No URL rules match the search and filter.",
+    "loadError": "URL rules could not be loaded.",
+    "modal": {
+      "title": "Add URL rule",
+      "exactUrl": "Exact URL",
+      "exactUrlHint": "The rule applies only to this exact URL. Other URLs on the same domain need their own rule.",
+      "rule": "Rule",
+      "reason": "Reason",
+      "save": "Save rule",
+      "cancel": "Cancel"
+    },
+    "deleteModal": {
+      "title": "Delete URL rule",
+      "body": "Are you sure you want to delete this URL rule?",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
+    "toast": {
+      "saved": "URL rule saved",
+      "deleted": "URL rule deleted",
+      "duplicate": "A rule already exists for this URL",
+      "saveFailed": "The URL rule could not be saved",
+      "deleteFailed": "The URL rule could not be deleted"
     }
   }
 }

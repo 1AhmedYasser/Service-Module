@@ -1,0 +1,38 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Lists exact URL rules used by import review. Service designers have read-only access."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: search
+        type: string
+        description: "Search by URL or reason"
+      - field: rule_type
+        type: string
+        description: "ALLOWED, BLOCKED or empty for all"
+      - field: sorting
+        type: string
+        description: "'url asc', 'url desc', 'rule_type asc', 'rule_type desc', 'reason asc' or 'reason desc'"
+
+get_import_url_rules:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/get_import_url_rules"
+    body:
+      search: ${incoming.body.search ?? ""}
+      rule_type: ${incoming.body.rule_type ?? ""}
+      sorting: ${incoming.body.sorting ?? ""}
+  result: rules_res
+
+return_result:
+  status: 200
+  return: ${rules_res.response.body}
+  next: end

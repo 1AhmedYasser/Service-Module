@@ -1,0 +1,134 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Records an administrator's final decision on a pending import. Approving creates the service as a Draft; blocking creates nothing. Decisions cannot be changed afterwards."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: review_id
+        type: string
+        description: "Import review id"
+      - field: decision
+        type: string
+        description: "APPROVED or BLOCKED"
+      - field: reason
+        type: string
+        description: "Decision reason, required"
+      - field: timezone
+        type: string
+        description: "Timezone used for the timestamp suffix when a service name already exists"
+
+extract_request_data:
+  assign:
+    review_id: ${incoming.body.review_id}
+    decision: ${incoming.body.decision}
+    reason: ${incoming.body.reason}
+    timezone: ${incoming.body.timezone ?? "UTC"}
+
+check_for_required_parameters:
+  switch:
+    - condition: ${review_id == null || reason == null || !["APPROVED", "BLOCKED"].includes(decision)}
+      next: return_incorrect_request
+  next: get_user_info
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#SERVICE_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_res
+
+assign_user:
+  assign:
+    user: ${user_res.response.body}
+
+check_is_admin:
+  switch:
+    - condition: ${!user.authorities.includes("ROLE_ADMINISTRATOR")}
+      next: return_forbidden
+  next: get_pending_review
+
+get_pending_review:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/get_pending_import_review_for_approval"
+    body:
+      review_id: ${review_id}
+  result: pending_res
+
+record_decision:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/decide_import_review"
+    body:
+      review_id: ${review_id}
+      status: ${decision}
+      reason: ${reason}
+      decided_by: ${user.idCode}
+      decided_by_name: ${user.displayName ?? ""}
+  result: decision_res
+
+check_decision_recorded:
+  switch:
+    - condition: ${decision_res.response.body.length === 0}
+      next: return_already_decided
+    - condition: ${decision === "BLOCKED"}
+      next: return_blocked
+  next: assign_approved_service
+
+assign_approved_service:
+  assign:
+    approved: "$=pending_res.response.body.map(r => ({ reviewId: r.reviewId, fileName: r.serviceName, flowData: r.flowData, content: JSON.parse(r.content ?? 'null'), subServices: JSON.parse(r.subServices ?? '[]') }))="
+
+create_draft:
+  template: "[#SERVICE_PROJECT_LAYER]/create-imported-services"
+  requestType: templates
+  body:
+    services: ${approved}
+    timezone: ${timezone}
+  result: created_res
+
+link_created_draft:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/set_import_review_service_ids"
+    body:
+      review_ids: ${created_res.reviewIds}
+      names: ${created_res.names}
+  result: link_res
+
+return_approved:
+  reloadDsl: true
+  status: 200
+  return: "APPROVED"
+  next: end
+
+return_blocked:
+  status: 200
+  return: "BLOCKED"
+  next: end
+
+return_incorrect_request:
+  status: 400
+  return: "Required parameter(s) missing"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Only administrators can decide on imports"
+  next: end
+
+return_already_decided:
+  status: 409
+  return: "Import review already has a final decision"
+  next: end

@@ -81,7 +81,9 @@
     "auto-services": "Ühendustaotlused",
     "entities": "Olemid",
     "settings": "Seaded",
-    "faultyServices": "Probleemsed teenused"
+    "faultyServices": "Probleemsed teenused",
+    "importReview": "Impordi ülevaatus",
+    "urlRules": "URL-ide reeglid"
   },
   "mainMenu": {
     "menuLabel": "Peamenüü",
@@ -152,11 +154,6 @@
     "delete": "Kustuta",
     "cancel": "Tühista",
     "importMany": "Impordi",
-    "import": {
-      "importSuccess": "{{count}} teenus{{lengthCheck}} edukalt imporditud",
-      "importFailure": "Järgmisi faile ei õnnestunud importida (vale vorming või rikutud): {{files}}",
-      "failedToImport": "Teenuste importimine ebaõnnestus"
-    },
     "exportMany": "Ekspordi",
     "exportAll": "Ekspordi kõik",
     "export": "Ekspordi",
@@ -906,6 +903,191 @@
       "VALIDATION_DESCRIPTION_MISSING": "Indekseerimiseks on vaja API kirjeldust.",
       "VALIDATION_URL_MISSING": "Indekseerimiseks on vaja valitud otspunkti URL-i.",
       "VALIDATION_METHOD_MISSING": "Indekseerimiseks on vaja valitud HTTP meetodit."
+    }
+  },
+  "importReview": {
+    "title": "Impordi ülevaatus",
+    "designerSubtitle": "Sinu ülevaatusele esitatud teenused",
+    "searchPlaceholder": "Otsi imporditud teenuseid nime järgi",
+    "searchLabel": "Otsi imporditud teenuseid",
+    "dateTime": "{{date}} kell {{time}}",
+    "columns": {
+      "serviceName": "Teenuse nimi",
+      "importTime": "Importimise aeg",
+      "status": "Staatus",
+      "findings": "Leiud"
+    },
+    "filters": {
+      "statusLabel": "Staatus",
+      "findingLabel": "Leiud",
+      "allStatuses": "Kõik staatused",
+      "allFindings": "Kõik leiud",
+      "clear": "Tühjenda filtrid"
+    },
+    "status": {
+      "PENDING": "Ootab ülevaatust",
+      "APPROVED": "Kinnitatud",
+      "BLOCKED": "Blokeeritud"
+    },
+    "finding": {
+      "URL": "URL tuvastatud",
+      "SCRIPT": "Skript tuvastatud",
+      "STRUCTURE": "Struktuuri viga"
+    },
+    "sort": "Sorteeri",
+    "expand": "Näita impordi ülevaatuse üksikasju",
+    "collapse": "Peida impordi ülevaatuse üksikasjad",
+    "empty": "Impordi ülevaatusele pole veel teenuseid esitatud.",
+    "noMatch": "Otsingule ja filtritele vastavaid imporditud teenuseid ei leitud.",
+    "loadError": "Impordi ülevaatusi ei õnnestunud laadida.",
+    "retry": "Proovi uuesti",
+    "details": {
+      "title": "Impordi ülevaatuse üksikasjad",
+      "serviceName": "Teenuse nimi",
+      "loading": "Impordi ülevaatuse üksikasjade laadimine…",
+      "loadError": "Impordi ülevaatuse üksikasju ei õnnestunud laadida."
+    },
+    "structure": {
+      "title": "Struktuuri automaatkontroll",
+      "valid": "Korras",
+      "invalid": "Vigane",
+      "issue": "Probleem: {{issue}}",
+      "errors": {
+        "INVALID_JSON": "fail ei ole korrektne JSON",
+        "MISSING_NODES_OR_EDGES": "teenuse voo sõlmed või servad puuduvad",
+        "UNKNOWN_NODE_TYPE": "tundmatu sõlme tüüp",
+        "BUILD_FAILED": "teenuse voogu ei õnnestunud koostada"
+      }
+    },
+    "urls": {
+      "title": "Tuvastatud URL-id",
+      "tooltip": "Vaata üle API päringu HTTP-meetod, sihtkoha URL, parameetrid ja nende väärtused, päringu päised ning muud päringu metaandmed.",
+      "tooltipRequired": "URL-i ülevaatuse märkeruut on kohustuslik. Märkimata ei saa importi kinnitada ega blokeerida.",
+      "none": "URL-e ei tuvastatud.",
+      "httpMethod": "HTTP-meetod",
+      "url": "URL",
+      "reviewed": "Olen URL-i üle vaadanud",
+      "reviewedDone": "URL-i üle vaadatud",
+      "addRule": "Lisa URL-i reegel"
+    },
+    "scripts": {
+      "title": "Tuvastatud skriptid",
+      "tooltip": "Vaata tuvastatud skriptid üle. Täieliku skripti nägemiseks vali „Näita eelvaates“.",
+      "tooltipRequired": "Skripti ülevaatuse märkeruut on kohustuslik. Märkimata ei saa importi kinnitada ega blokeerida.",
+      "none": "Skripte ei tuvastatud.",
+      "reviewed": "Olen skripti üle vaadanud",
+      "reviewedDone": "Skripti üle vaadatud"
+    },
+    "showInPreview": "Näita eelvaates",
+    "sectionToggle": "Näita või peida: {{section}}",
+    "decision": {
+      "title": "Otsus",
+      "reasonLabel": "Otsuse põhjendus",
+      "reasonPlaceholder": "Sisesta otsuse põhjendus",
+      "reasonTooltip": "Kohustuslik kinnitamiseks ja blokeerimiseks.",
+      "requirementsHint": "Impordi kinnitamiseks või blokeerimiseks vaata kõik leiud üle ja sisesta otsuse põhjendus.",
+      "approve": "Kinnita",
+      "block": "Blokeeri",
+      "automatic": "Automaatne otsus",
+      "decidedBy": "{{name}}, {{dateTime}}",
+      "openDraft": "Ava mustand"
+    },
+    "confirmDialog": {
+      "approveTitle": "Kinnita import",
+      "blockTitle": "Blokeeri import",
+      "body": "Kas oled kindel? Otsus on lõplik ja seda ei saa tagasi võtta.",
+      "cancel": "Tühista",
+      "approve": "Kinnita",
+      "block": "Blokeeri"
+    },
+    "toast": {
+      "approved": "Import kinnitati. Teenus loodi mustandina.",
+      "blocked": "Import blokeeriti.",
+      "decisionFailed": "Otsust ei õnnestunud salvestada.",
+      "alreadyDecided": "Sellel impordil on juba lõplik otsus."
+    },
+    "preview": {
+      "title": "Teenuse JSON-i eelvaade",
+      "copy": "Kopeeri",
+      "copied": "Teenuse JSON kopeeritud",
+      "copyFailed": "Teenuse JSON-i ei õnnestunud kopeerida",
+      "hide": "Peida teenuse JSON-i eelvaade",
+      "show": "Näita teenuse JSON-i eelvaadet",
+      "lineNumbers": "Reanumbrid"
+    },
+    "automaticReason": {
+      "AUTO_APPROVED_ALL_ALLOWED": "Automaatselt kinnitatud. JSON-i struktuur on korras, kõigile tuvastatud API URL-idele kehtib lubamisreegel ning skripte ei tuvastatud.",
+      "AUTO_APPROVED_NO_URLS": "Automaatselt kinnitatud. JSON-i struktuur on korras. API URL-e ega skripte ei tuvastatud.",
+      "AUTO_BLOCKED": "Automaatselt blokeeritud. Järgmistele API URL-idele kehtib blokeerimisreegel: {{urls}}."
+    },
+    "submit": {
+      "warningTitle": "Impordi turvahoiatus",
+      "warningRisk": "Imporditavad teenused võivad sisaldada ohtlikke API-päringuid või muud kahjulikku seadistust. Impordi ainult usaldusväärsest allikast pärit faile ja kontrolli neid enne aktiveerimist. Turvakontroll ei tuvasta kõiki riske.",
+      "warningReview": "Kinnitamisel saadetakse teenused administraatorile ülevaatamiseks. Teenused imporditakse alles pärast administraatori kinnitust.",
+      "selectedFiles": "Valitud failid: {{files}}",
+      "confirm": "Kinnita",
+      "cancel": "Tühista",
+      "result": {
+        "approved_one": "Teenus imporditi mustandina.",
+        "approved_other": "{{count}} teenust imporditi mustanditena.",
+        "pending_one": "Teenus esitati ülevaatusele.",
+        "pending_other": "{{count}} teenust esitati ülevaatusele.",
+        "blocked_one": "Teenus blokeeriti URL-i reegli tõttu.",
+        "blocked_other": "{{count}} teenust blokeeriti URL-ide reeglite tõttu.",
+        "mixed": "Import esitati."
+      },
+      "summary": {
+        "approved": "imporditud mustandina: {{count}}",
+        "pending": "ootab ülevaatust: {{count}}",
+        "blocked": "blokeeritud: {{count}}"
+      },
+      "viewImportReview": "Vaata impordi ülevaatust",
+      "failed": "Import ebaõnnestus. Proovi uuesti.",
+      "tooLarge": "Valitud failid ületavad {{size}} MB impordipiirangu."
+    }
+  },
+  "urlRules": {
+    "title": "URL-ide reeglid",
+    "add": "Lisa URL-i reegel",
+    "searchPlaceholder": "Otsi URL-i või põhjenduse järgi",
+    "searchLabel": "Otsi URL-ide reegleid",
+    "ruleFilterLabel": "Reegel",
+    "allRules": "Kõik reeglid",
+    "columns": {
+      "url": "URL",
+      "rule": "Reegel",
+      "reason": "Põhjendus",
+      "actions": "Tegevused"
+    },
+    "types": {
+      "ALLOWED": "Lubatud",
+      "BLOCKED": "Blokeeritud"
+    },
+    "delete": "Kustuta",
+    "empty": "URL-i reegleid pole veel lisatud.",
+    "noMatch": "Otsingule ja filtrile vastavaid URL-i reegleid ei leitud.",
+    "loadError": "URL-ide reegleid ei õnnestunud laadida.",
+    "modal": {
+      "title": "Lisa URL-i reegel",
+      "exactUrl": "Täpne URL",
+      "exactUrlHint": "Reegel kehtib ainult selle täpse URL-i kohta. Sama domeeni teised URL-id vajavad oma reeglit.",
+      "rule": "Reegel",
+      "reason": "Põhjendus",
+      "save": "Salvesta reegel",
+      "cancel": "Tühista"
+    },
+    "deleteModal": {
+      "title": "Kustuta URL-i reegel",
+      "body": "Kas oled kindel, et soovid selle URL-i reegli kustutada?",
+      "confirm": "Kustuta",
+      "cancel": "Tühista"
+    },
+    "toast": {
+      "saved": "URL-i reegel salvestatud",
+      "deleted": "URL-i reegel kustutatud",
+      "duplicate": "Selle URL-i kohta on reegel juba olemas",
+      "saveFailed": "URL-i reeglit ei õnnestunud salvestada",
+      "deleteFailed": "URL-i reeglit ei õnnestunud kustutada"
     }
   }
 }

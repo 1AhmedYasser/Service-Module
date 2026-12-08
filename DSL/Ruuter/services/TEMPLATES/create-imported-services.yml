@@ -1,0 +1,123 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Creates approved imports as Draft services. Used only by import review after an automatic or administrator approval. Nothing is executed or tested: the flow is stored and its DSL is written to the draft folder."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    body:
+      - field: services
+        type: object
+        description: "Approved imports: [{ reviewId, fileName, flowData, content, subServices }]"
+      - field: timezone
+        type: string
+        description: "Timezone used for the timestamp suffix when a service name already exists"
+
+extract_request_data:
+  assign:
+    services: ${incoming.body.services ?? []}
+    names: ${services.map(s => s.fileName).join(",")}
+    timezone: ${incoming.body.timezone ?? "UTC"}
+
+check_services:
+  switch:
+    - condition: ${services.length === 0}
+      next: return_nothing_created
+  next: get_import_names
+
+get_import_names:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/get-import-names"
+    body:
+      names: ${names}
+      timezone: ${timezone}
+  result: import_names_res
+
+assign_imported_names:
+  assign:
+    imported_names: ${import_names_res.response.body[0].names.split(",")}
+    services: "$=services.map((s, i) => ({ ...s, fileName: imported_names[i], flowData: s.flowData || JSON.stringify({ nodes: [], edges: [] }) }))="
+    file_names: ${services.map(s => s.fileName)}
+
+insert_services:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/add-services"
+    body:
+      names: ${file_names}
+      structures: ${services.map(s => s.flowData)}
+  result: insert_services_res
+
+get_navigable_services:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/get-navigable-services-list"
+  result: navigable_services_res
+
+build_service_id_map:
+  assign:
+    service_id_by_name: "$=Object.fromEntries(navigable_services_res.response.body.map(s => [s.name, s.serviceId]))="
+
+restore_jump_to_service_links:
+  assign:
+    services: "$=services.map(s => ({ ...s, flowData: JSON.stringify({ ...JSON.parse(s.flowData), nodes: (JSON.parse(s.flowData).nodes ?? []).map(n => (n.data?.stepType === 'jump-to-service' && n.data?.jumpToService?.serviceName && service_id_by_name[n.data.jumpToService.serviceName]) ? { ...n, data: { ...n.data, jumpToService: { ...n.data.jumpToService, serviceId: service_id_by_name[n.data.jumpToService.serviceName] } } } : n) }) }))="
+
+update_services_structure:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/update-services-structure"
+    body:
+      names: ${file_names}
+      structures: ${services.map(s => s.flowData)}
+  result: update_services_structure_res
+
+assign_dsl_services:
+  assign:
+    dsl_services: ${services.filter(s => s.content != null)}
+    all_sub_services: "$=services.filter(s => s.content != null).flatMap(s => (s.subServices ?? []).map(sub => ({ fileName: s.fileName + sub.suffix, content: sub.content })))="
+
+check_dsl_services:
+  switch:
+    - condition: ${dsl_services.length === 0}
+      next: return_result
+  next: convert_json_content_to_yml
+
+convert_json_content_to_yml:
+  call: http.post
+  args:
+    url: "[#SERVICE_DMAPPER]/conversion/json_to_yaml_data_multiple"
+    body:
+      data: "$=[...dsl_services.map(s => s.content), ...all_sub_services.map(s => s.content)]="
+  result: ymls_res
+
+prepare_files:
+  assign:
+    file_paths: "$=[...dsl_services.map(s => s.fileName), ...all_sub_services.map(s => s.fileName)].map(name => `[#RUUTER_SERVICES_POST_PATH]/draft/${name}.tmp`)="
+    yaml_contents: ${ymls_res.response.body.yamls}
+
+add_dsls:
+  call: http.post
+  args:
+    url: "[#SERVICE_DMAPPER]/file-manager/create_multiple"
+    body:
+      file_paths: ${file_paths}
+      contents: ${yaml_contents}
+  result: add_dsls_res
+  next: return_result
+
+return_result:
+  assign:
+    created: "$=({ reviewIds: services.map(s => s.reviewId), names: file_names })="
+  next: return_created
+
+return_created:
+  return: ${created}
+  next: end
+
+return_nothing_created:
+  assign:
+    created: "$=({ reviewIds: [], names: [] })="
+  next: return_created

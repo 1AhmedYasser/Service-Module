@@ -1,0 +1,104 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Submits imported service JSON files for import review. Each service gets its own review record. Imports that meet every automatic approval criterion become Drafts, an exact block-rule match blocks the import, and all others wait for an administrator. Nothing in the files is executed or tested."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: services
+        type: object
+        description: "Submitted services: [{ fileName, originalJson, flowData, content, subServices, buildError }]"
+      - field: timezone
+        type: string
+        description: "Timezone used for the timestamp suffix when a service name already exists"
+
+extract_request_data:
+  assign:
+    services: ${incoming.body.services}
+    timezone: ${incoming.body.timezone ?? "UTC"}
+
+check_for_required_parameters:
+  switch:
+    - condition: ${services == null || services.length === 0}
+      next: return_incorrect_request
+  next: get_user_info
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#SERVICE_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_res
+
+assign_user:
+  assign:
+    user: ${user_res.response.body}
+
+insert_import_reviews:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/insert_import_reviews"
+    body:
+      names: ${services.map(s => s.fileName)}
+      originals: ${services.map(s => s.originalJson)}
+      flow_datas: ${services.map(s => s.flowData ?? "")}
+      contents: ${services.map(s => JSON.stringify(s.content ?? null))}
+      sub_services: ${services.map(s => JSON.stringify(s.subServices ?? []))}
+      build_errors: ${services.map(s => s.buildError ?? "")}
+      submitted_by: ${user.idCode}
+      submitted_by_name: ${user.displayName ?? ""}
+  result: insert_res
+
+assign_reviews:
+  assign:
+    summary: "$=insert_res.response.body.map(r => ({ reviewId: r.reviewId, serviceName: r.serviceName, status: r.status }))="
+    approved: "$=insert_res.response.body.filter(r => r.status === 'APPROVED').map(r => ({ reviewId: r.reviewId, fileName: r.serviceName, flowData: r.flowData, content: JSON.parse(r.content ?? 'null'), subServices: JSON.parse(r.subServices ?? '[]') }))="
+
+check_automatic_approvals:
+  switch:
+    - condition: ${approved.length > 0}
+      next: create_approved_drafts
+  next: return_result
+
+create_approved_drafts:
+  template: "[#SERVICE_PROJECT_LAYER]/create-imported-services"
+  requestType: templates
+  body:
+    services: ${approved}
+    timezone: ${timezone}
+  result: created_res
+
+link_created_drafts:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/set_import_review_service_ids"
+    body:
+      review_ids: ${created_res.reviewIds}
+      names: ${created_res.names}
+  result: link_res
+
+return_result_with_drafts:
+  reloadDsl: true
+  status: 200
+  return: ${summary}
+  next: end
+
+return_result:
+  status: 200
+  return: ${summary}
+  next: end
+
+return_incorrect_request:
+  status: 400
+  return: "Required parameter(s) missing"
+  next: end

@@ -8,6 +8,8 @@ export const ROUTES = {
   FAULTY_SERVICES_ROUTE: '/faultyServices',
   SERVICE_SETTINGS: '/services/settings',
   API_REGISTRY_ROUTE: '/api-registry',
+  IMPORT_REVIEW_ROUTE: '/import-review',
+  IMPORT_URL_RULES_ROUTE: '/import-review/url-rules',
 
   replaceWithId(route: string, id: string | number = '') {
     return route.replace(':id', id.toString());

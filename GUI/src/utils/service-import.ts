@@ -1,106 +1,72 @@
-import i18n from 'i18n';
-import { t } from 'i18next';
-import { ChangeEvent } from 'react';
-import { importMultipleServices } from 'resources/api-constants';
-import api from 'services/api';
 import { buildAllServiceContents } from 'services/service-builder';
-import useServiceListStore from 'store/services.store';
-import useToastStore from 'store/toasts.store';
+import { ImportSubmissionService } from 'types/import-review';
 import { isValidFlowData, parseFlowArtifact, serializeFlowArtifact } from 'utils/service-flow-artifact';
 
-const handleImportServices = async (
-  event: ChangeEvent<HTMLInputElement>,
-): Promise<{
-  validFiles: Array<{
-    fileName: string;
-    flowData: string;
-    content: any;
-    subServices: Array<{ suffix: string; content: any }>;
-  }>;
-  corruptedFiles: string[];
-}> => {
-  const files = event.target.files;
-  if (!files) return { validFiles: [], corruptedFiles: [] };
+export const MAX_IMPORT_SIZE_BYTES = 5 * 1024 * 1024;
 
-  const validFiles: Array<{
-    fileName: string;
-    flowData: string;
-    content: any;
-    subServices: Array<{ suffix: string; content: any }>;
-  }> = [];
-  const corruptedFiles: string[] = [];
+export class ImportTooLargeError extends Error {
+  constructor() {
+    super('Import size limit exceeded');
+    this.name = 'ImportTooLargeError';
+  }
+}
 
-  const fileProcessingPromises = Array.from(files).map(async (file) => {
-    const rawName = file.name.replaceAll(/\s+/g, '_').replace(/\.[^/.]+$/, '');
-    const name = rawName.replace(/(_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2})+$/, '');
-    try {
-      const content = await file.text();
-      const { nodes, edges, settings } = parseFlowArtifact(content);
+export const isImportTooLarge = (files: readonly File[]): boolean =>
+  files.reduce((total, file) => total + file.size, 0) > MAX_IMPORT_SIZE_BYTES;
 
-      if (!isValidFlowData({ nodes, edges })) {
-        throw new Error('Invalid flow data structure');
-      }
+export const serviceNameFromFileName = (fileName: string): string =>
+  fileName
+    .replaceAll(/\s+/g, '_')
+    .replace(/\.[^/.]+$/, '')
+    .replace(/(_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2})+$/, '');
 
-      const result = buildAllServiceContents(
-        nodes as Parameters<typeof buildAllServiceContents>[0],
-        edges,
-        name,
-        settings?.description ?? '',
-      );
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-      validFiles.push({
-        fileName: result.name,
-        flowData: serializeFlowArtifact(nodes, edges, settings),
-        content: result.content,
-        subServices: result.subServices,
-      });
-    } catch (error) {
-      corruptedFiles.push(name);
-      console.error(`Error processing file ${name}:`, error);
-    }
+export const prepareImportService = (fileName: string, originalJson: string): ImportSubmissionService => {
+  const name = serviceNameFromFileName(fileName);
+  const notBuilt = (flowData: string | null, buildError: string): ImportSubmissionService => ({
+    fileName: name,
+    originalJson,
+    flowData,
+    content: null,
+    subServices: [],
+    buildError,
   });
 
-  await Promise.all(fileProcessingPromises);
+  let artifact: ReturnType<typeof parseFlowArtifact>;
+  try {
+    artifact = parseFlowArtifact(originalJson);
+  } catch (error) {
+    return notBuilt(null, errorMessage(error));
+  }
 
-  return { validFiles, corruptedFiles };
+  const { nodes, edges, settings } = artifact ?? {};
+  if (!isValidFlowData({ nodes, edges })) {
+    return notBuilt(null, 'Invalid flow data structure');
+  }
+
+  const flowData = serializeFlowArtifact(nodes, edges, settings);
+  try {
+    const result = buildAllServiceContents(
+      nodes as Parameters<typeof buildAllServiceContents>[0],
+      edges,
+      name,
+      settings?.description ?? '',
+    );
+    return {
+      fileName: result.name,
+      originalJson,
+      flowData,
+      content: result.content,
+      subServices: result.subServices,
+      buildError: null,
+    };
+  } catch (error) {
+    return notBuilt(flowData, errorMessage(error));
+  }
 };
 
-export const importServices = async (event: ChangeEvent<HTMLInputElement>) => {
-  const { validFiles, corruptedFiles } = await handleImportServices(event);
-
-  if (corruptedFiles.length > 0) {
-    useToastStore.getState().error({
-      title: t('global.notificationError'),
-      message: t('overview.import.importFailure', { files: corruptedFiles.join(', ') }),
-    });
-  }
-
-  if (validFiles.length > 0) {
-    api
-      .post(importMultipleServices(), {
-        services: validFiles,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      })
-      .then(async () => {
-        const lengthCheck = i18n.language === 'en' ? 's' : 'ed';
-        useToastStore.getState().success({
-          title: t('newService.toast.success'),
-          message: t('overview.import.importSuccess', {
-            count: validFiles.length,
-            lengthCheck: validFiles.length === 1 ? '' : lengthCheck,
-          }),
-        });
-        const store = useServiceListStore.getState();
-        await store.loadServicesList(store.servicesPagination, store.servicesSorting);
-      })
-      .catch((error) => {
-        console.error('Error importing services:', error);
-        useToastStore.getState().error({
-          title: t('global.notificationError'),
-          message: t('overview.import.failedToImport'),
-        });
-      });
-  }
-
-  event.target.value = '';
+export const prepareImportSubmission = async (files: readonly File[]): Promise<ImportSubmissionService[]> => {
+  if (isImportTooLarge(files)) throw new ImportTooLargeError();
+  return Promise.all(files.map(async (file) => prepareImportService(file.name, await file.text())));
 };

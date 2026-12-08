@@ -31,7 +31,7 @@ const Toast: FC<ToastProps> = ({ toast }) => {
       <div className="toast__body">
         <RadixToast.Title className="toast__title h6">
           {toast.title}
-          {toast.message ? ':' : ''}
+          {typeof toast.message === 'string' && toast.message ? ':' : ''}
         </RadixToast.Title>
         {toast.message && <RadixToast.Description className="toast__content">{toast.message}</RadixToast.Description>}
       </div>

@@ -1,0 +1,66 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Lists import review records. Administrators see every submission; service designers see only their own."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: page
+        type: number
+        description: "Page number, starting from 1"
+      - field: page_size
+        type: number
+        description: "Rows per page"
+      - field: sorting
+        type: string
+        description: "'name asc', 'name desc', 'status asc', 'status desc', 'created_at asc' or 'created_at desc'"
+      - field: search
+        type: string
+        description: "Service name search"
+      - field: status
+        type: string
+        description: "PENDING, APPROVED, BLOCKED or empty for all"
+      - field: finding
+        type: string
+        description: "URL, SCRIPT, STRUCTURE or empty for all"
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#SERVICE_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_res
+
+assign_user:
+  assign:
+    user: ${user_res.response.body}
+
+get_import_reviews:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/get_import_reviews"
+    body:
+      is_admin: ${user.authorities.includes("ROLE_ADMINISTRATOR")}
+      user_id_code: ${user.idCode}
+      page: ${incoming.body.page ?? 1}
+      page_size: ${incoming.body.page_size ?? 10}
+      sorting: ${incoming.body.sorting ?? "created_at desc"}
+      search: ${incoming.body.search ?? ""}
+      status: ${incoming.body.status ?? ""}
+      finding: ${incoming.body.finding ?? ""}
+  result: list_res
+
+return_result:
+  status: 200
+  return: ${list_res.response.body}
+  next: end

@@ -1,0 +1,81 @@
+declaration:
+  call: declare
+  version: 0.1
+  description: "Deletes a URL rule. Administrators only. Decisions already recorded are not affected."
+  method: post
+  accepts: json
+  returns: json
+  namespace: service
+  allowlist:
+    headers:
+      - field: cookie
+        type: string
+        description: "Cookie field"
+    body:
+      - field: id
+        type: number
+        description: "Rule id"
+
+extract_request_data:
+  assign:
+    id: ${incoming.body.id}
+
+check_for_required_parameters:
+  switch:
+    - condition: ${id == null}
+      next: return_incorrect_request
+  next: get_user_info
+
+get_user_info:
+  call: http.post
+  args:
+    url: "[#SERVICE_TIM]/jwt/custom-jwt-userinfo"
+    contentType: plaintext
+    headers:
+      cookie: ${incoming.headers.cookie}
+    plaintext: "customJwtCookie"
+  result: user_res
+
+assign_user:
+  assign:
+    user: ${user_res.response.body}
+
+check_is_admin:
+  switch:
+    - condition: ${!user.authorities.includes("ROLE_ADMINISTRATOR")}
+      next: return_forbidden
+  next: delete_rule
+
+delete_rule:
+  call: http.post
+  args:
+    url: "[#SERVICE_RESQL]/import-review/delete_import_url_rule"
+    body:
+      id: ${id}
+  result: delete_res
+
+check_rule_deleted:
+  switch:
+    - condition: ${delete_res.response.body.length === 0}
+      next: return_not_found
+  next: return_result
+
+return_result:
+  status: 200
+  return: "Deleted"
+  next: end
+
+return_incorrect_request:
+  status: 400
+  return: "Required parameter(s) missing"
+  next: end
+
+return_forbidden:
+  status: 403
+  return: "Only administrators can manage URL rules"
+  next: end
+
+return_not_found:
+  status: 404
+  return: "URL rule not found"
+  next: end

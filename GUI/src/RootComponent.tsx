@@ -4,6 +4,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components';
 import ApiRegistryPage from './pages/ApiRegistryPage';
 import FaultyServicesPage from './pages/FaultyServicesPage';
+import ImportReviewPage from './pages/ImportReview/ImportReviewPage';
+import UrlRulesPage from './pages/ImportReview/UrlRulesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import OverviewPage from './pages/OverviewPage';
 import ServiceFlowPage from './pages/ServiceFlowPage';
@@ -25,6 +27,8 @@ const RootComponent: React.FC = () => {
         <Route path={'/service'} element={<Navigate to="/services/overview" />} />
         <Route path={ROUTES.OVERVIEW_ROUTE} element={<OverviewPage />} />
         <Route path={ROUTES.API_REGISTRY_ROUTE} element={<ApiRegistryPage />} />
+        <Route path={ROUTES.IMPORT_REVIEW_ROUTE} element={<ImportReviewPage />} />
+        <Route path={ROUTES.IMPORT_URL_RULES_ROUTE} element={<UrlRulesPage />} />
         <Route path={ROUTES.FAULTY_SERVICES_ROUTE} element={<FaultyServicesPage />} />
         <Route path={ROUTES.SERVICE_SETTINGS} element={<ServiceSettingPage />} />
         <Route path={ROUTES.FAULTY_SERVICES_ROUTE} element={<FaultyServicesPage />} />
